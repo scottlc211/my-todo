@@ -1,0 +1,20 @@
+{
+  "name": "my-todo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "一个以后端学习为重点的 Todo / 任务管理系统全栈项目。",
+  "scripts": {
+    "dev:api": "pnpm --filter @my-todo/api dev",
+    "build:api": "pnpm --filter @my-todo/api build",
+    "start:api": "pnpm --filter @my-todo/api start",
+    "check:api": "pnpm --filter @my-todo/api check",
+    "dev:web": "pnpm --filter @my-todo/web dev",
+    "build:web": "pnpm --filter @my-todo/web build",
+    "check:web": "pnpm --filter @my-todo/web check",
+    "prisma:validate": "pnpm --filter @my-todo/api prisma:validate",
+    "prisma:generate": "pnpm --filter @my-todo/api prisma:generate",
+    "db:migrate": "pnpm --filter @my-todo/api db:migrate",
+    "db:studio": "pnpm --filter @my-todo/api db:studio"
+  },
+  "packageManager": "pnpm@10.18.3"
+}

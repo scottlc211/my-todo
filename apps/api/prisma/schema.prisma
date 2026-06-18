@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// 任务状态枚举。
+/// 学习重点：用枚举限制状态值，可以避免数据库里出现随意拼写的状态字符串。
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+/// 任务优先级枚举。
+/// 学习重点：优先级是有限集合，用 enum 比普通字符串更安全。
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+/// 用户表。
+/// 一个 User 可以拥有多个 Category，也可以拥有多个 Task。
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  name         String?
+  categories   Category[]
+  tasks        Task[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@map("users")
+}
+
+/// 分类表。
+/// 分类必须属于某个用户，所以查询分类时后续一定要带 userId 做权限隔离。
+model Category {
+  id        String   @id @default(cuid())
+  name      String
+  color     String   @default("#64748b")
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks     Task[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 同一个用户下不允许出现同名分类，不同用户可以有相同分类名。
+  @@unique([userId, name])
+  // 常用查询条件提前建索引：后续 GET /api/categories 会按当前用户查询。
+  @@index([userId])
+  @@map("categories")
+}
+
+/// 任务表。
+/// 任务必须属于某个用户；任务可以选择性归属于某个分类。
+model Task {
+  id          String       @id @default(cuid())
+  title       String
+  description String?
+  status      TaskStatus   @default(TODO)
+  priority    TaskPriority @default(MEDIUM)
+  dueDate     DateTime?
+  userId      String
+  categoryId  String?
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category    Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  // 后续任务列表会大量按 userId + status / categoryId / createdAt 查询。
+  @@index([userId, status])
+  @@index([userId, categoryId])
+  @@index([userId, createdAt])
+  @@map("tasks")
+}

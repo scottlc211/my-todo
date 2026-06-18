@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: todo_user
+      POSTGRES_PASSWORD: todo_password
+      POSTGRES_DB: my_todo
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      CLIENT_URL: http://localhost:5173
+      DATABASE_URL: postgresql://todo_user:todo_password@postgres:5432/my_todo?schema=public
+      JWT_SECRET: dev_todo_jwt_secret_change_me_please
+      JWT_EXPIRES_IN_SECONDS: 604800
+      COOKIE_NAME: todo_token
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+    command: sh -c "pnpm --filter @my-todo/api db:migrate && pnpm --filter @my-todo/api start"
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_URL: http://localhost:3000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
